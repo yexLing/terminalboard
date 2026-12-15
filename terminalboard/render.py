@@ -13,6 +13,7 @@ import re
 import textwrap
 from typing import Dict, List, Optional, Sequence
 
+from ._plot import Plot
 from .model import Run
 
 # A small, readable palette reused across runs/overlays. Each entry pairs a
@@ -136,16 +137,6 @@ def grid_dims(n: int, max_cols: int = 3):
     return rows, cols
 
 
-def _reset_plotext(plt) -> None:
-    """Fully reset plotext's global figure between plots (clear_figure only
-    re-inits the active subplot, leaking state across calls)."""
-    try:
-        import plotext._core as _pc
-        _pc._figure.__init__()
-    except Exception:
-        plt.clear_figure()
-
-
 def run_legend_lines(run_order, run_colors, width: int) -> List[str]:
     """Map each run to its (stable) color, with **full names** — flowing onto as
     many lines as needed (no truncation)."""
@@ -247,42 +238,32 @@ def _xs(s, xaxis):
 def _scalar_block(tag, pairs, run_color, w, h, smooth, marker, theme,
                   max_points, cursor=None, xaxis="step", logy=False,
                   title_rows=1) -> List[str]:
-    import plotext as plt
-
     h = max(2, h)
     tblock = _title_block(tag, w, title_rows)     # our own (wrapped) full-path title
     plot_h = max(1, h - len(tblock))
-    _reset_plotext(plt)
-    plt.plotsize(w, plot_h)
-    plt.theme(theme)
+    plot = Plot(w, plot_h, theme)
     vmin = vmax = None
     for run_name, s in pairs:
         if not len(s):
             continue
         xs, ys = subsample(_xs(s, xaxis), ema(s.values, smooth), max_points)
         color = _PALETTE[run_color.get(run_name, 0) % len(_PALETTE)]
-        plt.plot(xs, ys, marker=marker, color=color)   # draw order = z-order
+        plot.line(xs, ys, marker=marker, color=color)  # draw order = z-order
         if ys:
             lo, hi = min(ys), max(ys)
             vmin = lo if vmin is None else min(vmin, lo)
             vmax = hi if vmax is None else max(vmax, hi)
     do_log = logy and vmin is not None and vmin > 0   # log needs positive values
     if do_log:
-        try:
-            plt.yscale("log")
-        except Exception:
-            do_log = False
+        do_log = plot.logy()
     # A flat series gives plotext a zero-height axis whose tick search can hang.
     if not do_log and vmin is not None and (vmax - vmin) <= abs(vmin) * 1e-9 + 1e-12:
         pad = abs(vmin) * 0.5 or 1.0
-        plt.ylim(vmin - pad, vmax + pad)
+        plot.ylim(vmin - pad, vmax + pad)
     if cursor is not None:
-        try:
-            plt.vertical_line(cursor, color="white")
-        except Exception:
-            pass
+        plot.vline(cursor, color="white")
     # Title rendered by us (not plotext) so the full path is never dropped.
-    return tblock + _to_block(plt.build(), w, plot_h)
+    return tblock + _to_block(plot.build(), w, plot_h)
 
 
 def _text_block(tag, pairs, run_color, w, h, multi_run, title_rows=1) -> List[str]:
@@ -400,7 +381,6 @@ def _distribution_block(tag, pairs, run_color, w, h, theme, max_points,
                         title_rows=1) -> List[str]:
     """Percentile bands (0/25/50/75/100) over steps — the 'distributions' view of
     the same histogram data; median in white, the spread in the run's color."""
-    import plotext as plt
     chosen = None
     for run_name, s in pairs:        # last with data = on top
         if len(s):
@@ -414,16 +394,14 @@ def _distribution_block(tag, pairs, run_color, w, h, theme, max_points,
     steps = s.steps
     band = {q: [_percentile(e, c, q) for (e, c) in s.buckets]
             for q in (0.0, 0.25, 0.5, 0.75, 1.0)}
-    _reset_plotext(plt)
-    plt.plotsize(w, plot_h)
-    plt.theme(theme)
+    plot = Plot(w, plot_h, theme)
     color = _PALETTE[run_color.get(run_name, 0) % len(_PALETTE)]
     for q in (0.0, 0.25, 0.75, 1.0):
         xs, ys = subsample(steps, band[q], max_points)
-        plt.plot(xs, ys, marker="braille", color=color)
+        plot.line(xs, ys, marker="braille", color=color)
     xs, ys = subsample(steps, band[0.5], max_points)
-    plt.plot(xs, ys, marker="braille", color="white")          # median
-    return tblock + _to_block(plt.build(), w, plot_h)
+    plot.line(xs, ys, marker="braille", color="white")         # median
+    return tblock + _to_block(plot.build(), w, plot_h)
 
 
 def _nearest_step_index(steps, step) -> int:
@@ -439,13 +417,10 @@ def _prcurve_block(tag, pairs, run_color, w, h, theme, title_rows=1,
                    step=None) -> List[str]:
     """Precision (y) vs recall (x) curve(s) — one per run, at the latest step (or
     ``step`` if given)."""
-    import plotext as plt
     h = max(2, h)
     tblock = _title_block(tag, w, title_rows)
     plot_h = max(1, h - len(tblock))
-    _reset_plotext(plt)
-    plt.plotsize(w, plot_h)
-    plt.theme(theme)
+    plot = Plot(w, plot_h, theme)
     drew = False
     for run_name, s in pairs:
         if not len(s):
@@ -456,17 +431,17 @@ def _prcurve_block(tag, pairs, run_color, w, h, theme, title_rows=1,
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         color = _PALETTE[run_color.get(run_name, 0) % len(_PALETTE)]
-        plt.plot(xs, ys, marker="braille", color=color)
+        plot.line(xs, ys, marker="braille", color=color)
         drew = True
     if not drew:
         return _empty_block(w, h)
     try:
-        plt.xlim(0, 1)
-        plt.ylim(0, 1)
-        plt.xlabel("recall")
+        plot.xlim(0, 1)
+        plot.ylim(0, 1)
     except Exception:
         pass
-    return tblock + _to_block(plt.build(), w, plot_h)
+    plot.xlabel("recall")
+    return tblock + _to_block(plot.build(), w, plot_h)
 
 
 def hparams_table(col_titles, data_rows, width, height, scroll=0):

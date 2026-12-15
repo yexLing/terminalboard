@@ -6,6 +6,7 @@ import sys
 from typing import List, Optional
 
 from . import __version__
+from ._plot import plotext_version
 
 
 def _parse_grid(value: str):
@@ -86,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--list", action="store_true", dest="list_tags",
                    help="list all tags found and exit")
     p.add_argument("--version", action="version",
-                   version=f"terminalboard {__version__}")
+                   version=f"terminalboard {__version__} (plotext {plotext_version()})")
     return p
 
 

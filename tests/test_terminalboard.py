@@ -856,3 +856,48 @@ def test_cli_list(logdir, capsys):
 def test_cli_missing_logdir():
     from terminalboard.cli import main
     assert main(["/no/such/dir", "--once"]) == 2
+
+
+# -- plotext adapter -----------------------------------------------------------
+
+def test_plot_adapter_detects_installed_plotext():
+    import plotext
+    from terminalboard._plot import Plot, _is_v6
+    v6 = _is_v6(plotext)
+    assert v6 == (not hasattr(plotext, "clear_figure"))
+    p = Plot(40, 8, "pro")
+    assert p._v6 == v6
+
+
+def test_plot_adapter_renders_series_with_decorations():
+    from terminalboard._plot import Plot
+    p = Plot(50, 10, "pro")
+    xs = list(range(1, 21))
+    p.line(xs, [x * 0.5 for x in xs], marker="braille", color="cyan")
+    p.line(xs, [x * 2.0 for x in xs], marker="braille", color="magenta")
+    p.xlim(0, 25)
+    p.vline(10, color="white")
+    p.xlabel("recall")
+    out = p.build()
+    rows = out.split("\n")
+    plain = [re.sub(r"\x1b\[[0-9;]*m", "", r) for r in rows]
+    assert len([r for r in plain if r.strip()]) >= 9
+    assert "recall" in out
+    # plotted braille cells present, cursor line drawn, no background paint
+    assert any(0x2800 <= ord(ch) <= 0x28FF for r in plain for ch in r)
+    assert "│" in out and "\x1b[48;" not in out
+
+
+def test_plot_adapter_logy_reports_support():
+    from terminalboard._plot import Plot
+    p = Plot(40, 8, "pro")
+    p.line([1, 2, 3, 4], [1.0, 10.0, 100.0, 1000.0], marker="braille", color="green")
+    assert p.logy() is True
+    assert p.build().strip()
+
+
+def test_plot_adapter_theme_mapping():
+    from terminalboard._plot import Plot
+    assert Plot._theme6("pro") == "simple"
+    assert Plot._theme6("dark") == "dark"
+    assert Plot._theme6("no-such-theme") == "simple"

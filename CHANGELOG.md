@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-15
+
+### Added
+- **plotext 6 support.** The renderer now talks to plotext through a small
+  adapter (`terminalboard/_plot.py`) that handles both the 5.x module-level API
+  and the 6.x figure API, so the dependency pin is widened to
+  `plotext>=5.2,<7`. Fresh installs get plotext 6; existing plotext 5 installs
+  keep working. Closes [#2](https://github.com/yexLing/terminalboard/issues/2).
+- CI runs the suite on plotext 5 and 6, plus an advisory leg against the
+  newest plotext release so the next breaking change is caught early.
+- `--version` now also reports the installed plotext version.
+
+### Changed
+- **Python 3.10+ required.** 3.9 reached end-of-life in October 2025 and no
+  longer has prebuilt builds on current GitHub runners.
+
 ## 0.5.4 — 2026-12-15
 
 ### Fixed

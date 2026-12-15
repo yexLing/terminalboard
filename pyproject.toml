@@ -7,7 +7,7 @@ name = "terminalboard"
 dynamic = ["version"]   # single-sourced from terminalboard/__init__.py
 description = "A pure-terminal TensorBoard viewer — live scalar curves, text summaries, histogram heatmaps/distributions, PR curves, and an HParams table in your terminal (local or SSH), no browser, no X11, no port forwarding."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Yex Ling", email = "xuluthebest@gmail.com" }]
 keywords = ["tensorboard", "terminal", "iterm2", "plotext", "ssh", "ml"]
@@ -19,10 +19,10 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Visualization",
     "Topic :: Utilities",
 ]
@@ -30,7 +30,7 @@ classifiers = [
 # Base install is intentionally light: the text renderer (plotext) and the
 # pure-Python --light parser work with just this.
 dependencies = [
-    "plotext>=5.2,<6",   # plotext 6 removed _core and clear_figure (issue #1)
+    "plotext>=5.2,<7",   # 5.x and 6.x both supported via terminalboard/_plot.py
 ]
 
 [project.optional-dependencies]

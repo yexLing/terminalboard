@@ -27,7 +27,7 @@ nice **locally**).
 ## Install
 
 ```bash
-pip install terminalboard            # one small dependency (plotext); Python 3.9+
+pip install terminalboard            # one small dependency (plotext 5 or 6); Python 3.10+
 terminalboard path/to/tb_logs        # live dashboard in any terminal
 
 # remote training box? just SSH in first — no port forwarding needed:

@@ -30,7 +30,7 @@ classifiers = [
 # Base install is intentionally light: the text renderer (plotext) and the
 # pure-Python --light parser work with just this.
 dependencies = [
-    "plotext>=5.2",
+    "plotext>=5.2,<6",   # plotext 6 removed _core and clear_figure (issue #1)
 ]
 
 [project.optional-dependencies]

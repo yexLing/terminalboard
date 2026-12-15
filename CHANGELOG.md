@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.5.4 — 2026-12-15
+
+### Fixed
+- **Crash on first chart with plotext 6.x** (`AttributeError: module 'plotext'
+  has no attribute 'clear_figure'`). plotext 6.0 (Aug 2026) removed the private
+  `_core` module and the public `clear_figure()` that the renderer relied on, so
+  a fresh install resolved to an incompatible version. The dependency is now
+  pinned to `plotext>=5.2,<6`. Porting to the plotext 6 API is tracked
+  separately. Workaround on older builds: `pip install 'plotext<6'`.
+  Reported in [#1](https://github.com/yexLing/terminalboard/issues/1).
+
 ## 0.5.3 — 2026-09-08
 
 ### Changed
